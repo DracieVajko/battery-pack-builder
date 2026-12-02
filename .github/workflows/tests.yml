@@ -1,0 +1,90 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything that does not need Blender: the engine, the matcher, the manifest and
+  # a full worker round-trip. Fast, and the one that catches most regressions.
+  engine:
+    name: engine and worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: syntax
+        run: |
+          node --check main.js
+          node --check panel.js
+          node --check settings.js
+          node --check node/worker.cjs
+
+      - name: cell matching (checked against an independent brute force)
+        run: node tests/matching.mjs
+
+      - name: manifest, skill and invariants
+        run: python tests/check_manifest.py
+
+      - name: worker round-trip
+        run: node tests/smoke.mjs
+
+  # The STL audit needs a real Blender, and the project claims 4.2 and newer, so
+  # both ends of that range are built. No render here: a container has no reliable
+  # GL context, and the preview must never be able to fail a geometry check.
+  stl:
+    name: STL audit (Blender ${{ matrix.blender }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        blender: ['4.2.9', '5.3.0']
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: libraries for headless Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0
+
+      - name: install Blender ${{ matrix.blender }}
+        run: |
+          set -euo pipefail
+          series="$(echo '${{ matrix.blender }}' | cut -d. -f1,2)"
+          url="https://download.blender.org/release/Blender${series}/blender-${{ matrix.blender }}-linux-x64.tar.xz"
+          echo "Downloading $url"
+          curl -fsSL "$url" -o /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          sudo ln -sf /opt/blender/blender /usr/local/bin/blender
+          blender --version | head -3
+
+      - name: STL audit reads the exported meshes
+        run: node tests/artifact.mjs
+
+      - name: worker round-trip with a real build
+        run: BP_BUILD=1 BP_NO_RENDER=1 node tests/smoke.mjs

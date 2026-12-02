@@ -1,5 +1,7 @@
 # Battery Pack Builder
 
+![tests](https://github.com/DracieVajko/battery-pack-builder/actions/workflows/tests.yml/badge.svg)
+
 A Cindy plugin that designs a battery pack around the space you actually have:
 you give the inner envelope, the cells, the BMS and the constraints, it interviews
 you for what is missing, places every cell, works out the series chain and cable
@@ -122,6 +124,11 @@ node tests/matching.mjs           # cell matching, cross-checked against a brute
 python tests/check_manifest.py    # manifest, skill, dispatch and source assertions
 node --check main.js && node --check panel.js && node --check settings.js
 ```
+
+CI runs the same suites on every push: engine, matcher and manifest without
+Blender, then the STL audit against **Blender 4.2 LTS and 5.3** — which is why the
+Blender script probes for both the old `export_mesh.stl` and the new `wm.stl_export`
+operators.
 
 `tests/artifact.mjs` is the one that reads the shipped mesh instead of the code: it
 parses the binary STL, pairs every edge to prove the mesh is closed, compares the

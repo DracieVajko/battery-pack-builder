@@ -209,12 +209,25 @@ def triangulate(obj):
     obj.data.update()
 
 
-def export_stl(obj, filepath):
-    for o in bpy.context.scene.objects:
-        o.select_set(False)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    props = bpy.ops.wm.stl_export.get_rna_type().properties.keys()
+def stl_operator(importing):
+    """Blender 5 renamed the STL operators.
+
+    wm.stl_export / wm.stl_import replaced export_mesh.stl / import_mesh.stl, so a
+    project claiming "4.2 and newer" has to try both. hasattr on bpy.ops is safe:
+    a missing operator raises on access and hasattr turns that into False.
+    """
+    if importing:
+        if hasattr(bpy.ops.wm, "stl_import"):
+            return bpy.ops.wm.stl_import
+        return bpy.ops.import_mesh.stl
+    if hasattr(bpy.ops.wm, "stl_export"):
+        return bpy.ops.wm.stl_export
+    return bpy.ops.export_mesh.stl
+
+
+def export_selected(filepath):
+    op = stl_operator(False)
+    props = op.get_rna_type().properties.keys()
     kwargs = {"filepath": filepath}
     if "export_selected_objects" in props:
         kwargs["export_selected_objects"] = True
@@ -222,7 +235,19 @@ def export_stl(obj, filepath):
         kwargs["use_selection"] = True
     if "global_scale" in props:
         kwargs["global_scale"] = 1.0
-    bpy.ops.wm.stl_export(**kwargs)
+    op(**kwargs)
+
+
+def import_stl(filepath):
+    stl_operator(True)(filepath=filepath)
+
+
+def export_stl(obj, filepath):
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    export_selected(filepath)
 
 
 def transform_verts(mesh, rot, loc):
@@ -346,12 +371,10 @@ def setup_render(objects, job, out_png):
 def render_only(job, out_dir, result, started):
     """Import the assembly STL and render it. Separate process on purpose."""
     stl = job.get("assemblyStl")
-    props = bpy.ops.wm.stl_import.get_rna_type().properties.keys()
     if not stl or not os.path.exists(stl):
         result["warnings"].append("assembly STL na render chyba")
     else:
-        kwargs = {"filepath": stl}
-        bpy.ops.wm.stl_import(**kwargs)
+        import_stl(stl)
         bodies = [o for o in bpy.context.scene.objects if o.type == "MESH"]
         for o in bodies:
             o.color = (0.74, 0.76, 0.80, 1.0)
@@ -442,23 +465,7 @@ def main():
             for o in bpy.context.scene.objects:
                 o.select_set(True)
             asm = os.path.join(out_dir, "stl", "assembly.stl")
-            log("assembly objects: %d, bodies %d" % (len(bpy.context.scene.objects), len(bodies)))
-            glo, ghi = scene_bounds(bodies)
-            log("bodies bounds z %.2f..%.2f" % (glo[2], ghi[2]))
-            for o in bodies:
-                if "panel" in o.name and ("bottom" in o.name or "lid" in o.name):
-                    blo, bhi = scene_bounds([o])
-                    log("  found %s z %.2f..%.2f" % (o.name, blo[2], bhi[2]))
-            for o in bodies[:3] + bodies[-3:]:
-                lo2, hi2 = scene_bounds([o])
-                log("  %s z %.2f..%.2f tris %d" % (o.name, lo2[2], hi2[2], len(o.data.polygons)))
-            props = bpy.ops.wm.stl_export.get_rna_type().properties.keys()
-            kwargs = {"filepath": asm}
-            if "export_selected_objects" in props:
-                kwargs["export_selected_objects"] = True
-            elif "use_selection" in props:
-                kwargs["use_selection"] = True
-            bpy.ops.wm.stl_export(**kwargs)
+            export_selected(asm)
             result["assembly"] = {
                 "file": asm,
                 "bbox": [round(hi[i] - lo[i], 1) for i in range(3)],

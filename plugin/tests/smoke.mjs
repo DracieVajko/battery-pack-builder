@@ -320,12 +320,19 @@ async function run() {
     const rebuilt = await call('review', { project: lfp.dir, config, decision: 'approve', designHash: lfpSolve.designHash });
     ok(rebuilt.ok === true, 'prismatic design can be approved', rebuilt.message);
     if (rebuilt.ok) {
-      const built = await call('build', { project: lfp.dir, config, render: true });
+      // A container has no reliable GL context, so CI skips the preview and asserts
+      // that it was skipped instead of pretending it rendered.
+      const wantRender = !process.env.BP_NO_RENDER;
+      const built = await call('build', { project: lfp.dir, config, render: wantRender });
       if (built.ok) {
         ok(built.parts.length > 0, 'parts were exported', String(built.parts.length));
         ok(built.parts.every((p) => p.watertight), 'every part is watertight',
           built.parts.filter((p) => !p.watertight).map((p) => p.name).join(', '));
-        ok(Boolean(built.render) && fs.existsSync(built.render), 'preview render exists');
+        if (wantRender) {
+          ok(Boolean(built.render) && fs.existsSync(built.render), 'preview render exists');
+        } else {
+          ok(built.render === null, 'render skipped on request');
+        }
         ok(fs.existsSync(path.join(lfp.dir, 'stl', 'assembly.stl')), 'assembly STL exists');
       } else if (built.code === 'NO_BLENDER') {
         ok(true, 'no Blender here, the manual command is returned instead', built.command ? 'with command' : 'no command');
