@@ -1,0 +1,13 @@
+# Nothing here is built by the repo itself; the .cindy package is committed
+# deliberately so it can be downloaded from the repo.
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local scratch output from running the worker or Blender directly
+/out/
+/tmp/
+
+# Blender crash dumps from a failed headless run
+*.crash.txt

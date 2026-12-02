@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Battery Pack Builder</title>
+<!-- Colours come from the host; this page never paints its own background. -->
+<style>
+  .row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .label { font-size: 12px; font-weight: 600; color: var(--text-secondary, #6b6b66); }
+  .hint { font-size: 12px; line-height: 1.45; color: var(--text-tertiary, #8a8a84); }
+  .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type="text"] {
+    flex: 1 1 220px; min-width: 0; padding: 7px 9px; font: inherit; font-size: 13px;
+    border-radius: 8px; border: 1px solid var(--border-default, #e4e4e0);
+    background: var(--surface, #fff); color: inherit;
+  }
+  button {
+    padding: 7px 12px; font: inherit; font-size: 13px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border-default, #e4e4e0); background: var(--surface, #fff); color: inherit;
+  }
+  button.primary { background: var(--accent, #2f6f4f); border-color: transparent; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  .status { font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border-default, #e4e4e0); color: var(--text-secondary, #6b6b66); }
+  .status.ok { border-color: var(--success, #2f6f4f); }
+  .status.bad { border-color: var(--danger, #a3372f); }
+  code { font-size: 12px; }
+</style>
+
+<div class="row">
+  <div class="label">Project folder</div>
+  <div class="inline">
+    <input id="projectDir" type="text" placeholder="Leave empty for Documents/CindyBattery">
+    <button class="primary" id="save">Save</button>
+  </div>
+  <div class="hint">Every pack gets a subfolder here: spec.json, report.md, layout.drawio, then stl/ after a build. The folder is created on first use.</div>
+</div>
+
+<div class="row">
+  <div class="label">Blender executable (optional)</div>
+  <div class="inline">
+    <input id="blenderPath" type="text" placeholder="Leave empty to search Program Files">
+    <button id="saveBlender">Save</button>
+  </div>
+  <div class="hint">Only used for STL and the preview render. Without it, solving, the report and draw.io still work, and the build step prints the exact command to run yourself.</div>
+</div>
+
+<div class="row">
+  <div class="label">Environment</div>
+  <div class="inline"><button id="check">Check now</button></div>
+  <div class="status" id="status">Not checked yet.</div>
+</div>
+
+<script src="settings.js"></script>

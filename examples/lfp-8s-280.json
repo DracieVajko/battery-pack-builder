@@ -1,0 +1,90 @@
+{
+  "title": "Home storage 8S 280Ah LFP",
+  "name": "lfp-8s-280",
+  "spec": {
+    "title": "Home storage 8S 280Ah LFP",
+    "envelope": {
+      "width": 720,
+      "height": 250,
+      "depth": 230,
+      "material": "petg",
+      "wallThickness": 3.0,
+      "construction": "prismatic_clamp",
+      "sheetMaterial": "aluminium",
+      "sheetThickness": 2.0,
+      "tolerance": 0.4
+    },
+    "cells": {
+      "format": "prismatic",
+      "preset": "LFP-280",
+      "series": 8,
+      "parallel": 1,
+      "orientation": "upright",
+      "packing": "auto",
+      "gapMm": 1.0
+    },
+    "holder": {
+      "enabled": false
+    },
+    "busbar": {
+      "material": "copper",
+      "thicknessMm": 2,
+      "widthMm": 25,
+      "currentDensityAPerMm2": 8
+    },
+    "electrical": {
+      "loadCurrentA": 120,
+      "mainWireMm2": 25,
+      "balanceWireMm2": 0.5
+    },
+    "components": [
+      {
+        "id": "bms",
+        "role": "bms",
+        "label": "JBD 8S 200A",
+        "w": 120,
+        "d": 80,
+        "h": 20,
+        "currentA": 200
+      },
+      {
+        "id": "conn",
+        "role": "connector",
+        "label": "Anderson SB120",
+        "w": 60,
+        "d": 25,
+        "h": 40
+      }
+    ],
+    "thermal": {
+      "cooling": "passive",
+      "heating": {
+        "enabled": false
+      },
+      "targetC": 25,
+      "ambientMinC": 0,
+      "ambientMaxC": 35
+    },
+    "prismaticClamp": {
+      "enabled": true,
+      "padMm": 1.0,
+      "swellingPct": 2.0,
+      "endPlateMm": 6.0,
+      "bolt": "M6",
+      "boltsPerStack": 4,
+      "forceN": 4000
+    },
+    "vents": {
+      "enabled": true,
+      "areaPerCellMm2": 200,
+      "membrane": true
+    },
+    "fasteners": {
+      "bolt": "M5",
+      "insert": "through_bolt"
+    },
+    "safety": {
+      "fuse": "Class T 200A"
+    }
+  }
+}

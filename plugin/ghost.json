@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 3,
+  "id": "battery-pack-builder",
+  "name": "Battery Pack Builder",
+  "description": "Designs a battery pack around the space you actually have: asks for the free dimensions, BMS, connectors and constraints, solves cell placement, busbars and cable runs, shows the result as a draw.io file for approval, and only then builds printable STL parts with Blender.",
+  "whenToUse": "Packing cells into a real space: 18650, 21700, 26650, 32700, 4680, prismatic LFP or pouch. S×P configuration, BMS, connector, switch, display, fuse, vents, cooling or heater, cell spacing, compression bolts, holder, cut list, busbar and cable length, draw.io layout, STL, 3D preview.",
+  "version": "0.3.0",
+  "minCindyVersion": "0.1.137",
+  "releaseNotes": "Cell matching: paste a table of measured capacity (mAh) and internal resistance (mOhm) and the plugin distributes the cells into S groups of P, optimising group equality and within-group similarity by swaps, with the spread before and after and a list of cells worth rejecting. Saved matching feeds the report, so the pack is described by what the cells measure rather than by the catalogue. Adds battery_match and a measured section in report.md.",
+  "entry": "main.js",
+  "command": "battery",
+  "launch": "on-demand",
+  "readme": {
+    "en": "README.md"
+  },
+  "tools": [
+    {
+      "name": "battery_cells",
+      "description": "Catalogue used by the other tools: cell presets with diameter/length/voltage/capacity/mass, prismatic presets, casing materials with their minimum wall, bolt sizes and component roles. Read-only, touches no files. Call it when the user names a cell type you are unsure about, or wants to pick a material or bolt size.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "battery_questions",
+      "description": "Returns the questions that are still open for a pack spec, each with the reason it matters, a unit, and whether it blocks the solve. Read-only. Pass either a partial spec or an existing project. Use it to run the interview in the user's own language before solving anything: ask the blocking ones first, then read out the defaults in one sentence for confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "spec": {
+            "type": "object",
+            "description": "Partial spec you already know, e.g. {\"cells\":{\"preset\":\"21700\",\"series\":13,\"parallel\":4}}. Everything absent comes back as a question."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project folder or name. When given, the open questions are computed from the saved spec instead of one passed inline."
+          }
+        }
+      }
+    },
+    {
+      "name": "battery_project",
+      "description": "Creates, lists or inspects battery projects. op=create makes a folder with spec.json in the configured project directory and returns the open questions. op=list returns every project with its state. op=status / op=get return one project. Writes only inside the project directory. Nothing is computed or printed here.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "create",
+              "list",
+              "status",
+              "get"
+            ],
+            "description": "create = new project, list = all projects, status = files and state of one, get = saved spec plus open questions."
+          },
+          "title": {
+            "type": "string",
+            "description": "Human name for a new project, e.g. \"E-bike 13S4P\"."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional folder name. Derived from the title when omitted."
+          },
+          "spec": {
+            "type": "object",
+            "description": "Starting spec for op=create. May be partial; the questionnaire fills the rest."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project folder or name, for status and get."
+          }
+        },
+        "required": [
+          "op"
+        ]
+      }
+    },
+    {
+      "name": "battery_spec",
+      "description": "Reads or patches a project's spec. op=patch deep-merges the patch into spec.json, revalidates it, and reports what is still missing or contradictory. Any patch clears an earlier approval, because the approved design no longer matches. Touches nothing outside the project folder.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "get",
+              "patch"
+            ],
+            "description": "get = read the spec, patch = merge changes into it."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project folder or name."
+          },
+          "patch": {
+            "type": "object",
+            "description": "Fields to change, e.g. {\"envelope\":{\"width\":300,\"height\":130,\"depth\":95},\"cells\":{\"series\":13,\"parallel\":4}}. Components are a list of {id, role, label, w, d, h} in mm, where w is the width along x, d the depth into the pack and h the height; roles are bms, balancer, display, switch, connector, fuse, heater, sensor, dc-dc, other. Arrays such as components and reserved strips replace wholesale."
+          }
+        },
+        "required": [
+          "op",
+          "project"
+        ]
+      }
+    },
+    {
+      "name": "battery_solve",
+      "description": "Solves the pack: chooses upright or lying cells, grid or offset rows, places every cell and component, assigns series groups with a short busbar chain, sizes vents and fasteners, runs the engineering checks, and writes design.json, report.md, layout.drawio and layout-paste.xml into the project folder. Returns a design hash, the verdict, the errors and warnings, and an ASCII plan. Does not build STL and does not place any order.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Project folder or name."
+          }
+        },
+        "required": [
+          "project"
+        ]
+      }
+    },
+    {
+      "name": "battery_review",
+      "description": "Records the user's decision on a solved design. decision=approve opens the way to battery_build and needs the design hash from battery_solve; a hash mismatch is refused, and a design with blocking errors cannot be approved. decision=reject stores the reason and sends the project back to editing. Never call approve on your own judgement: the user has to have seen the layout and said yes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Project folder or name."
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "description": "approve = build may start, reject = back to editing."
+          },
+          "designHash": {
+            "type": "string",
+            "description": "The designHash returned by the last battery_solve. Refused when it no longer matches the spec."
+          },
+          "note": {
+            "type": "string",
+            "description": "The user's words, or the reason for a rejection."
+          }
+        },
+        "required": [
+          "project",
+          "decision"
+        ]
+      }
+    },
+    {
+      "name": "battery_match",
+      "description": "Distributes measured cells - capacity in mAh and internal resistance in mOhm - into S series groups of P parallel cells so the groups match each other and the cells inside a group match each other. Parses a pasted table (one cell per line: capacity and IR, or id, capacity, IR), reports the spread and the cells worth rejecting, then improves the arrangement by swaps and returns every group with its capacity and IR. With save=true the result is stored in the project, and battery_solve then reports the pack these cells actually give instead of the catalogue figure. Read-only unless save=true.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "string",
+            "description": "The measurements, one cell per line. Accepts '2950, 22.4' or 'C12 2950 22.4' with comma, semicolon, tab or space, decimal comma or dot, and a header line is skipped. Capacity in mAh, IR in mOhm; a whole table in ohms is detected and converted."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project folder or name. Needed to reuse its S×P and to save the result."
+          },
+          "series": {
+            "type": "number",
+            "description": "Series count. Defaults to the project's spec."
+          },
+          "parallel": {
+            "type": "number",
+            "description": "Parallel count. Defaults to the project's spec."
+          },
+          "weights": {
+            "type": "object",
+            "description": "Optional weights for the four objectives: capacity (group equality, default 2), ir (group IR equality, default 1), withinCapacity (spread inside a group, default 1), withinIr (default 0.15). Raise ir for a high-current pack, raise withinIr when current sharing inside a group worries you more."
+          },
+          "rejectIds": {
+            "type": "array",
+            "description": "Ids of cells to leave out (use the outliers the analysis reports). Items are strings.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "save": {
+            "type": "boolean",
+            "description": "Store the assignment in the project as matching.json so battery_solve reports the measured pack."
+          }
+        },
+        "required": [
+          "cells"
+        ]
+      }
+    },
+    {
+      "name": "battery_build",
+      "description": "Builds the approved design with Blender: one STL per printable part and sheet panel (holder plates with cell pockets, end plates, panels with bolt holes, vent holes and the connector cut-out), an assembly STL and a preview render. Refuses unless the current spec is the one that was approved. Runs Blender headless on this machine, writes into the project folder, and reports per part whether the mesh is watertight. If Blender is missing it returns the exact command to run by hand instead of failing silently.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Project folder or name."
+          },
+          "render": {
+            "type": "boolean",
+            "description": "Render preview.png. Default true; set false to save time on a big pack."
+          }
+        },
+        "required": [
+          "project"
+        ]
+      }
+    },
+    {
+      "name": "battery_doctor",
+      "description": "Environment check: where projects are written, whether that folder is writable, which Blender was found and its version. Use it when a build fails, when the user asks why there is no STL, or before promising a render.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "node": {
+    "entry": "node/worker.cjs",
+    "protocol": "json-rpc-stdio",
+    "lifecycle": "on-demand",
+    "idleTimeoutSeconds": 300
+  },
+  "setup": {
+    "requires": [],
+    "kv": {
+      "projectDir": {
+        "label": "Project folder",
+        "hint": "Where pack projects are written. Empty = Documents/CindyBattery."
+      },
+      "blenderPath": {
+        "label": "Blender executable",
+        "hint": "Optional. Empty = search Program Files for blender.exe."
+      }
+    }
+  },
+  "settingsHtml": "settings.html",
+  "panel": {
+    "title": "Battery packs",
+    "html": "panel.html",
+    "position": "left",
+    "minWidth": 240,
+    "defaultFraction": 0.22
+  },
+  "skill": {
+    "items": [
+      {
+        "dir": "skills/battery-pack-builder",
+        "name": "battery-pack-builder",
+        "description": "Design a battery pack around real free space - interview for dimensions, cells, BMS and constraints, solve placement and wiring, show a draw.io layout for approval, then build STL parts."
+      }
+    ]
+  }
+}

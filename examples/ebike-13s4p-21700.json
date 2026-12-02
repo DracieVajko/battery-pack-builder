@@ -1,0 +1,105 @@
+{
+  "title": "E-bike 13S4P 21700",
+  "name": "ebike-13s4p",
+  "spec": {
+    "title": "E-bike 13S4P 21700",
+    "envelope": {
+      "width": 300,
+      "height": 155,
+      "depth": 95,
+      "material": "petg",
+      "wallThickness": 2.4,
+      "construction": "printed_holders_sheet_walls",
+      "sheetMaterial": "aluminium",
+      "sheetThickness": 2.0,
+      "tolerance": 0.35
+    },
+    "cells": {
+      "format": "cylindrical",
+      "preset": "21700",
+      "series": 13,
+      "parallel": 4,
+      "orientation": "auto",
+      "packing": "auto",
+      "gapMm": 0.6
+    },
+    "holder": {
+      "enabled": true,
+      "plateThickness": 3.0,
+      "pocketClearance": 0.3,
+      "bedWidth": 220,
+      "bedHeight": 220
+    },
+    "busbar": {
+      "material": "nickel",
+      "thicknessMm": 0.2,
+      "widthMm": 12,
+      "layers": 4,
+      "currentDensityAPerMm2": 5
+    },
+    "electrical": {
+      "loadCurrentA": 45,
+      "mainWireMm2": 4,
+      "balanceWireMm2": 0.22
+    },
+    "components": [
+      {
+        "id": "bms",
+        "role": "bms",
+        "label": "JBD-SP04S020 13S 60A",
+        "w": 70,
+        "d": 50,
+        "h": 12,
+        "keepoutMm": 2,
+        "currentA": 60
+      },
+      {
+        "id": "conn",
+        "role": "connector",
+        "label": "XT60 konektor",
+        "w": 20,
+        "d": 16,
+        "h": 14
+      },
+      {
+        "id": "sw",
+        "role": "switch",
+        "label": "Hlavny spinac",
+        "w": 20,
+        "d": 14,
+        "h": 10
+      },
+      {
+        "id": "disp",
+        "role": "display",
+        "label": "OLED displej 0.96",
+        "w": 30,
+        "d": 25,
+        "h": 6
+      }
+    ],
+    "thermal": {
+      "cooling": "passive",
+      "heating": {
+        "enabled": true,
+        "powerW": 40,
+        "voltage": 24
+      },
+      "targetC": 25,
+      "ambientMinC": -10,
+      "ambientMaxC": 40
+    },
+    "vents": {
+      "enabled": true,
+      "areaPerCellMm2": 60,
+      "membrane": false
+    },
+    "fasteners": {
+      "bolt": "M4",
+      "insert": "heat_set"
+    },
+    "safety": {
+      "fuse": "ANL 60A"
+    }
+  }
+}
