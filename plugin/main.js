@@ -13,17 +13,6 @@ const PLUGIN_ID = 'battery-pack-builder';
 const WORKER_TIMEOUT_MS = 120000;
 const WORKER_TOTAL_MS = 900000;
 
-const TOOL_METHOD = {
-  battery_cells: 'cells',
-  battery_questions: 'questions',
-  battery_spec: 'spec/patch',
-  battery_solve: 'solve',
-  battery_review: 'review',
-  battery_build: 'build',
-  battery_doctor: 'doctor',
-  battery_match: 'match',
-};
-
 /* ------------------------------------------------------------------ */
 /* host plumbing                                                       */
 /* ------------------------------------------------------------------ */

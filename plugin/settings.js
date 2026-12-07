@@ -61,7 +61,8 @@ function ask(action, timeoutMs) {
     channel.addEventListener('message', onMessage);
     timer = setInterval(() => channel.postMessage({ type: 'panel-request', reqId, action }), 500);
     deadline = setTimeout(() => finish(null), timeoutMs || 30000);
-    try { fetch('cindy-ghost://battery-pack-builder/wake').catch(() => {}); } catch (_) { /* ignored */ }
+    // Best effort: the brain may not be woken yet; the retry below covers it.
+    Promise.resolve().then(() => fetch('cindy-ghost://battery-pack-builder/wake')).catch(() => {});
     channel.postMessage({ type: 'panel-request', reqId, action });
   });
 }

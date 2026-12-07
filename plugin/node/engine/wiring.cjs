@@ -167,7 +167,7 @@ function solveWiring(spec, layout) {
   const stripArea = strip.t * strip.w * strip.n;
   const stripA = stripArea * (Number(spec.busbar.currentDensityAPerMm2) || 5);
 
-  const parallelLength = groups.reduce((a, g) => a + g.busbarMm * (pattern === 'alternate' ? 1 : 1), 0);
+  const parallelLength = groups.reduce((a, g) => a + g.busbarMm, 0);
   const seriesLength = best.series.reduce((a, l) => a + l.length, 0);
   // With same-polarity cells every series link has to bridge the block edge.
   const wrapExtra = pattern === 'same' ? 2 * (layout.block.z1 - layout.block.z0) : 0;
@@ -219,8 +219,6 @@ function solveWiring(spec, layout) {
 function stripCuts(groups, series, spec) {
   const cell = spec._resolvedCell;
   const pocket = (cell.dMax || cell.d) + 2 * (Number(spec.holder && spec.holder.pocketClearance) || 0.3);
-  const byIndex = new Map();
-  for (const g of groups) byIndex.set(g.index, g);
   const cuts = [];
   for (const g of groups) {
     // The strip follows the shortest path that touches every cell in the group,

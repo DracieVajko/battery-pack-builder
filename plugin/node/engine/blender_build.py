@@ -4,8 +4,9 @@ Run as:
     blender --background --factory-startup --python blender_build.py -- job.json
 
 Reads a job produced by engine/cad.cjs, builds every part as its own object,
-cuts the holes with one joined cutter (one boolean per part instead of one per
-hole), exports an STL per part plus an assembly STL, renders a preview, and writes
+cuts the holes with grouped cutters (holes that do not overlap share one
+boolean, and a plate emptied by an EXACT difference is retried hole by hole),
+exports an STL per part plus an assembly STL, renders a preview, and writes
 build-result.json next to the job file.
 
 Only the Blender API is used, so no add-ons have to be enabled.
@@ -197,15 +198,6 @@ def cleanup(obj):
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.validate(verbose=False)
-    obj.data.update()
-
-
-def triangulate(obj):
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.to_mesh(obj.data)
-    bm.free()
     obj.data.update()
 
 

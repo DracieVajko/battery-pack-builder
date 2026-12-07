@@ -162,7 +162,7 @@ function buildBom(spec, layout, wiring) {
   if (layout.vents && layout.vents.enabled) {
     items.push({
       group: 'fasteners', name: layout.vents.membrane ? 'Priedušná membrána' : 'Odvetrávacie otvory Ø' + layout.vents.diameter,
-      qty: layout.vents.membrane ? layout.vents.holes.length : layout.vents.holes.length, unit: 'ks', massG: null,
+      qty: layout.vents.holes.length, unit: 'ks', massG: null,
       note: round(layout.vents.providedArea, 0) + ' mm² spolu. V plechu veka ich treba vyrezať.',
     });
   }

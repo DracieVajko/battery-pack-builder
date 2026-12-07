@@ -30,7 +30,8 @@ function ask(action, timeoutMs) {
     const send = () => channel.postMessage({ type: 'panel-request', reqId, action });
     timer = setInterval(send, 500);
     deadline = setTimeout(() => finish(null), timeoutMs || 15000);
-    try { fetch('cindy-ghost://battery-pack-builder/wake').catch(() => {}); } catch (_) { /* ignored */ }
+    // Best effort: the brain may not be woken yet; the retry below covers it.
+    Promise.resolve().then(() => fetch('cindy-ghost://battery-pack-builder/wake')).catch(() => {});
     send();
   });
 }

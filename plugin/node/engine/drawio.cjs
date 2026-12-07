@@ -117,7 +117,7 @@ function layoutPage(spec, layout, wiring) {
     const stroke = STROKE[g % STROKE.length];
     const label = String(c.i + 1);
     const fw = lying ? cell.h : (isCyl ? cell.d : cell.w);
-    const fh = lying ? (isCyl ? cell.d : cell.t) : (isCyl ? cell.d : cell.t);
+    const fh = isCyl ? cell.d : cell.t;
     if (isCyl && !lying) {
       parts.push(vertex('c' + c.i, label,
         'ellipse;whiteSpace=wrap;html=1;fillColor=' + fill + ';strokeColor=' + stroke + ';fontSize=7;',

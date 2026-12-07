@@ -256,9 +256,10 @@ function seed(slots, cells, key) {
  * Improve by swapping two cells between two groups. Group sizes stay fixed, so only
  * swaps are allowed.
  *
- * Bookkeeping is incremental: a swap changes two group sums and two reciprocal sums,
- * and the objective is recomputed over S groups. No arrays are built per candidate,
- * which keeps a 140-cell pack under a second.
+ * The objective is recomputed in full for every candidate (see costOf below):
+ * an earlier incremental version kept stale sums and silently stopped finding
+ * improvements. Slower, but it agrees with the brute-force cross-check in
+ * tests/matching.mjs.
  */
 /** Spread of one group's own cells, as a fraction of its mean. */
 function spreadOf(members, cells) {

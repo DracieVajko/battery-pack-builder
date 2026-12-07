@@ -191,6 +191,10 @@
           "save": {
             "type": "boolean",
             "description": "Store the assignment in the project as matching.json so battery_solve reports the measured pack."
+          },
+          "maxRounds": {
+            "type": "number",
+            "description": "Optional cap on swap-search rounds. Default is the matcher's own limit; lower it only to bound the time on a very large pack."
           }
         },
         "required": [

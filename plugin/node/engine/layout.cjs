@@ -11,7 +11,7 @@
  * draw.io views and the STL builder never have to re-derive the orientation.
  */
 
-const { round, MATERIALS } = require('./spec.cjs');
+const { round } = require('./spec.cjs');
 const { solveCylinders, solvePrismatic, capacity } = require('./packing.cjs');
 
 const ROLE_ORDER = ['bms', 'balancer', 'dc-dc', 'fuse', 'connector', 'switch', 'display', 'heater', 'sensor', 'other'];
@@ -38,7 +38,6 @@ function buildLayout(spec) {
   const W = s.envelope.width;
   const H = s.envelope.height;
   const D = s.envelope.depth;
-  const tol = s.envelope.tolerance || 0;
 
   const usable = subtractReserved(W, H, s.envelope.reserved || []);
 
@@ -106,10 +105,8 @@ function buildLayout(spec) {
     : { x: block.x, y: blockY, w: block.w, h: blockW };
 
   const components = placeComponents(s, planBlock, usable, axis, block);
-  s._cellsForBolts = cells;
-  const fasteners = buildFasteners(s, planBlock, axis, gapEff);
-  s._cellsForBolts = null;
-  const holder = buildHolder(s, cell, plan, axis, planBlock, holderT, pocketDepth, tol, gapEff, fasteners);
+  const fasteners = buildFasteners(s, cells, planBlock, axis, gapEff);
+  const holder = buildHolder(s, cell, plan, axis, planBlock, holderT, pocketDepth, gapEff, fasteners);
   const vents = buildVents(s, count, planBlock);
 
   const freeArea = round(usable.w * usable.h - planBlock.w * planBlock.h -
@@ -239,7 +236,7 @@ function placeComponents(s, block, usable, axis, block3d) {
   if (!list.length) return [];
 
   const keep = 1.5;
-  const spaceAbove = axis === 'z' ? s.envelope.depth - block3d.z1 - (s.envelope.tolerance || 0) : s.envelope.depth - block3d.z1 - (s.envelope.tolerance || 0);
+  const spaceAbove = s.envelope.depth - block3d.z1 - (s.envelope.tolerance || 0);
   list.sort((a, b) => {
     const ra = ROLE_ORDER.indexOf(a.role);
     const rb = ROLE_ORDER.indexOf(b.role);
@@ -461,7 +458,7 @@ function planCuts(centers, plateSize, pocketR, bed) {
   return { cuts, minClearance, n };
 }
 
-function buildHolder(s, cell, plan, axis, block, plateT, pocketDepth, tol, gapEff, fasteners) {
+function buildHolder(s, cell, plan, axis, block, plateT, pocketDepth, gapEff, fasteners) {
   if (!s.holder.enabled || cell.format !== 'cylindrical' || plateT <= 0) {
     return { enabled: false, plates: [], tiles: [], plateThickness: 0 };
   }
@@ -586,7 +583,7 @@ function buildHolder(s, cell, plan, axis, block, plateT, pocketDepth, tol, gapEf
   };
 }
 
-function buildFasteners(s, block, axis, gapEff) {
+function buildFasteners(s, cells, block, axis, gapEff) {
   const bolt = s.fasteners.bolt || 'M4';
   const b = BOLTS[bolt] || BOLTS.M4;
   const border = s.holder.enabled ? holderBorder(s) : 2.0;
@@ -611,7 +608,6 @@ function buildFasteners(s, block, axis, gapEff) {
     edge.push({ x: block.x + block.w, y: block.y + k * pitch });
   }
 
-  const cells = s._cellsForBolts || [];
   const clear = (p) => cells.every((c) => Math.hypot(p.x - c.x, p.y - c.y) >= keep);
   const positions = [];
   for (const p of corners) {

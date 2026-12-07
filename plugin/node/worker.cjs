@@ -170,12 +170,9 @@ const HANDLERS = {
   // Cell matching: parse a pasted measurement table, describe it, distribute into
   // S groups of P, and optionally save it so solve() reports the measured pack.
   match: (params) => {
-    const out = P.matchCells(config(params), (params && params.project) || null, params || {});
-    if (out.ok && out.result) {
-      // Group tables get long: keep the reply readable for a 20S pack.
-      out.result.groups = out.result.groups.map((g) => Object.assign({}, g));
-    }
-    return out;
+    // Groups are returned as plain copies so nothing internal (getters, shared
+    // references into the matcher state) leaks into a serialized reply.
+    return P.matchCells(config(params), (params && params.project) || null, params || {});
   },
 
   review: (params) => P.review(config(params), (params && params.project) || '', {

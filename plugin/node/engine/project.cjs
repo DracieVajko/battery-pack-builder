@@ -407,7 +407,13 @@ function review(config, name, payload) {
   if (decision !== 'approve') {
     return { ok: false, code: 'BAD_DECISION', message: 'decision musí byť "approve" alebo "reject".' };
   }
-  if (given && given !== current) {
+  if (!given) {
+    return {
+      ok: false, code: 'HASH_REQUIRED',
+      message: 'Na schválenie treba designHash z posledného battery_solve. Bež bez neho sa dizajn schváliť nedá.',
+    };
+  }
+  if (given !== current) {
     return {
       ok: false, code: 'HASH_MISMATCH',
       message: 'designHash ' + given + ' nezodpovedá aktuálnemu spec (' + current + '). Po zmene spec treba znova battery_solve a nové schválenie.',

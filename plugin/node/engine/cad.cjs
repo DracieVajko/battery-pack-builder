@@ -279,7 +279,7 @@ function runBlender(options) {
   job.render = { enabled: false };
   const jobFile = options.jobFile || writeJob(job, outDir);
   const resultFile = path.join(outDir, 'build-result.json');
-  try { fs.unlinkSync(resultFile); } catch { /* first run */ }
+  fs.rmSync(resultFile, { force: true }); // a stale result from an earlier run must not be mistaken for this one
 
   const started = Date.now();
   const run = spawnSync(blender, ['--background', '--factory-startup', '--python', script, '--', jobFile], {
@@ -331,7 +331,7 @@ function runRender(options) {
     render: { enabled: true, width: 1400, height: 1000 },
   }, null, 2), 'utf8');
   const resultFile = path.join(dir, 'build-result.json');
-  try { fs.unlinkSync(resultFile); } catch { /* first run */ }
+  fs.rmSync(resultFile, { force: true }); // a stale result from an earlier run must not be mistaken for this one
 
   const started = Date.now();
   const run = spawnSync(blender, ['--background', '--factory-startup', '--python', script, '--', jobFile], {
