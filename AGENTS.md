@@ -79,6 +79,13 @@ search off — it reported "no improving swap" while a brute force found one. Th
 version that ships recomputes the whole objective for every candidate, applies the
 best swap, and repeats. It is slower and it is right.
 
+The same search is also compiled from Rust to `matching_solver.wasm`
+(`rust/matching-solver/`, zero dependencies): `matching-wasm.cjs` loads it and
+`improve()` uses it when present, with the JavaScript search as the fallback. It
+is an accelerator only — same algorithm, same full recompute, ~2.5x faster on
+large packs. Rebuild with `rust/build-wasm.ps1` (or `.sh`); run
+`BP_NO_WASM=1 node tests/matching.mjs` to prove the fallback still passes.
+
 `tests/matching.mjs` does not trust the search: it recomputes the objective with an
 independent implementation and asserts the result is at least as good as the best
 single swap from the seed. Anyone tempted to reintroduce incremental scoring should

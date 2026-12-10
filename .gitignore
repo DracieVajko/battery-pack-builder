@@ -9,5 +9,9 @@ __pycache__/
 /out/
 /tmp/
 
+# Rust build output (the built matching_solver.wasm is committed on purpose:
+# devices without a Rust toolchain still get the fast search)
+plugin/node/engine/rust/matching-solver/target/
+
 # Blender crash dumps from a failed headless run
 *.crash.txt

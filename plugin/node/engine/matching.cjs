@@ -24,6 +24,11 @@
 
 const { round } = require('./spec.cjs');
 
+// Optional Rust search (matching_solver.wasm). It is an accelerator with the
+// same algorithm as improve() below; when it is missing the JS search runs.
+let rustSearch = null;
+try { rustSearch = require('./matching-wasm.cjs'); } catch { rustSearch = null; }
+
 /* ------------------------------------------------------------------ */
 /* input                                                               */
 /* ------------------------------------------------------------------ */
@@ -358,12 +363,23 @@ function costOf(slots, cells, w) {
  */
 function improve(slots, cells, weights, maxRounds) {
   const w = Object.assign({ capacity: 2, ir: 1, withinCapacity: 1, withinIr: 0.15 }, weights || {});
+  const rounds = maxRounds == null ? 60 : maxRounds;
+
+  // Same search, computed in Rust/wasm when the artifact is present. The wasm
+  // path writes the result back into slots and the JS cost below reports it,
+  // so the numbers a user reads always come from one implementation.
+  if (rustSearch) {
+    const fast = rustSearch.improve(slots, cells, w, rounds);
+    if (fast) {
+      return { groups: slots.map((s) => groupOf(s, cells)), evaluation: costOf(slots, cells, w), swaps: fast.swaps };
+    }
+  }
+
   const S = slots.length;
   const cost = () => costOf(slots, cells, w);
 
   let best = cost();
   let swaps = 0;
-  const rounds = maxRounds == null ? 60 : maxRounds;
 
   for (let r = 0; r < rounds; r++) {
     let pick = null;
