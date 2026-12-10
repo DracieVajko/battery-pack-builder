@@ -120,10 +120,18 @@ function createDefault() {
 }
 
 const ROMAN = /^[a-zA-Z0-9_.]+$/;
+// A dotted path or a patch key must never reach the prototype chain. The
+// character class above already rejects brackets; these three names pass it,
+// so they are checked separately (JSON.parse can create an own "__proto__").
+const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+function assertSafeKey(key) {
+  if (FORBIDDEN_KEYS.has(key)) throw new Error('bad path: ' + key);
+}
 function getPath(obj, path) {
   if (!ROMAN.test(path)) throw new Error('bad path: ' + path);
   let cur = obj;
   for (const key of path.split('.')) {
+    assertSafeKey(key);
     if (cur == null || typeof cur !== 'object') return undefined;
     cur = cur[key];
   }
@@ -132,6 +140,7 @@ function getPath(obj, path) {
 function setPath(obj, path, value) {
   if (!ROMAN.test(path)) throw new Error('bad path: ' + path);
   const keys = path.split('.');
+  for (const key of keys) assertSafeKey(key);
   let cur = obj;
   for (let i = 0; i < keys.length - 1; i++) {
     if (cur[keys[i]] == null || typeof cur[keys[i]] !== 'object') cur[keys[i]] = {};
@@ -153,6 +162,9 @@ function merge(base, patch) {
   if (typeof patch !== 'object' || Array.isArray(patch)) return patch;
   const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
   for (const key of Object.keys(patch)) {
+    // A patch arrives as JSON from the agent; "__proto__" must stay data, not
+    // reach the prototype setter. Dropping the key is safer than merging it.
+    if (FORBIDDEN_KEYS.has(key)) continue;
     const pv = patch[key];
     const bv = out[key];
     if (pv && typeof pv === 'object' && !Array.isArray(pv) && bv && typeof bv === 'object' && !Array.isArray(bv)) {

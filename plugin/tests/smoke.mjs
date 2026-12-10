@@ -315,6 +315,17 @@ async function run() {
   const h2 = specHash(Object.assign({}, ebike.spec, { cells: Object.assign({}, ebike.spec.cells, { gapMm: 2 }) }));
   ok(h1 !== h2, 'hash changes with the spec');
 
+  console.log('patch hardening');
+  const specMod = require(path.join(engine, 'spec.cjs'));
+  // A patch is JSON from the agent; "__proto__" must never reach the prototype.
+  const poisoned = JSON.parse('{"__proto__":{"polluted":"yes"},"cells":{"gapMm":2}}');
+  const merged = specMod.merge({ cells: { gapMm: 1 } }, poisoned);
+  ok({}.polluted === undefined, 'a __proto__ key in a patch does not pollute Object.prototype');
+  ok(merged.cells.gapMm === 2, 'a normal key in the same patch still applies');
+  let pathRejected = false;
+  try { specMod.setPath({}, '__proto__.polluted', 'yes'); } catch { pathRejected = true; }
+  ok(pathRejected && {}.polluted === undefined, 'setPath refuses a __proto__ path');
+
   if (process.env.BP_BUILD === '1') {
     console.log('blender build (prismatic)');
     const rebuilt = await call('review', { project: lfp.dir, config, decision: 'approve', designHash: lfpSolve.designHash });
