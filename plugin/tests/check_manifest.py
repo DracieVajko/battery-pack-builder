@@ -47,7 +47,19 @@ def main():
     check(re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")) is not None, "version is semver")
     check(bool(manifest.get("minCindyVersion")), "minCindyVersion is set")
     check(bool(manifest.get("command")), "command is declared, so $command works")
-    check("icon" not in manifest, "no placeholder icon is shipped")
+    icon = manifest.get("icon")
+    check(bool(icon), "the manifest declares an icon")
+    if icon:
+        icon_path = os.path.join(PLUGIN, icon)
+        check(os.path.exists(icon_path), "the declared icon is shipped", icon)
+        if os.path.exists(icon_path):
+            with open(icon_path, "rb") as fh:
+                head = fh.read(8)
+            size = os.path.getsize(icon_path)
+            check(head == b"\x89PNG\r\n\x1a\n", "the icon is really a PNG", icon)
+            check(size > 0, "the icon is not empty", "%d bytes" % size)
+            check(size <= 184320, "the icon stays at or below 180 KiB", "%d bytes" % size)
+            check(icon.startswith("assets/"), "the icon lives under assets/", icon)
     check(re.search(r"\b(must|nesmie|never)\b", manifest.get("whenToUse", ""), re.I) is None,
           "whenToUse lists situations, not rules")
 

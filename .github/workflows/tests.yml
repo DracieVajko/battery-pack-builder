@@ -14,7 +14,9 @@ jobs:
   # a full worker round-trip. Fast, and the one that catches most regressions.
   engine:
     name: engine and worker
-    runs-on: ubuntu-latest
+    # Pinned on purpose: the job installs nothing, and a moving image is what turns
+    # "works today" into a red build on someone else's push.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: plugin
@@ -50,7 +52,8 @@ jobs:
   # GL context, and the preview must never be able to fail a geometry check.
   stl:
     name: STL audit (Blender ${{ matrix.blender }})
-    runs-on: ubuntu-latest
+    # Pinned: this job installs system libraries, so the image must not move under it.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -65,11 +68,25 @@ jobs:
         with:
           node-version: '22'
 
+      - name: apt can see Ubuntu's own archive
+        run: |
+          . /etc/os-release
+          echo "image: $PRETTY_NAME"
+          # One CI run refreshed only the Microsoft repo and then could not find
+          # libegl1 at all, which looks like a missing package but is a broken
+          # source list. Print the policy so the next failure says which it is.
+          apt-cache policy libegl1 || true
+
       - name: libraries for headless Blender
         run: |
-          sudo apt-get update
+          set -euo pipefail
+          sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends \
-            libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0
+          # libegl1 is the one that vanished; keep the transitional name as a
+          # fallback so a rename does not fail the whole matrix.
+          sudo apt-get install -y --no-install-recommends libegl1 \
+            || sudo apt-get install -y --no-install-recommends libegl1-mesa
 
       - name: install Blender ${{ matrix.blender }}
         run: |
